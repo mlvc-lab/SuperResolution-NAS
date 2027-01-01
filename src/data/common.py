@@ -6,10 +6,13 @@ import skimage.color as sc
 import torch
 
 def get_patch(*args, patch_size=96, scale=2, multi=False, input_large=False):
-    try:
-        ih, iw = args[0].shape[:2]
-    except:
-        ih, iw = args[0][0]['image'].shape[:2]
+    def _as_image(arg):
+        img = arg if hasattr(arg, 'ndim') else arg[0]['image']
+        # Preserve a channel axis before cropping, including grayscale images.
+        return img[..., None] if img.ndim == 2 else img
+
+    lr, hr = _as_image(args[0]), _as_image(args[-1])
+    ih, iw = lr.shape[:2]
 
     if not input_large:
         p = scale if multi else 1
@@ -27,15 +30,8 @@ def get_patch(*args, patch_size=96, scale=2, multi=False, input_large=False):
     else:
         tx, ty = ix, iy
 
-    try:
-        list1=args[0][iy:iy + ip, ix:ix + ip, :]
-    except:
-        list1 = args[0][0]['image'][iy:iy + ip, ix:ix + ip, :]
-
-    try:
-        list2=args[-1][ty:ty + tp, tx:tx + tp, :]
-    except:
-        list2 = args[-1][0]['image'][ty:ty + tp, tx:tx + tp, :]
+    list1 = lr[iy:iy + ip, ix:ix + ip, :]
+    list2 = hr[ty:ty + tp, tx:tx + tp, :]
 
     ret = [
         list1,
